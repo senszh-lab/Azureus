@@ -1,5 +1,3 @@
-Azureus protected configuration
-
 /app/build.gradle.kts @senszh-lab
 /gradle.properties @senszh-lab
 /gradle/wrapper/ @senszh-lab
