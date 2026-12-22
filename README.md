@@ -21,16 +21,16 @@ Azureus is designed to bring together local music playback, audio customization,
 
 Built with a dark, AMOLED-inspired visual identity and Sapphire Blue accents, Azureus aims to provide an experience that feels as good as it sounds.
 
-Features
+# Features
 
-Music Library
+### Music Library
 
 - Local music library scanning.
 - Music metadata and organization.
 - Album, artist, and track browsing.
 - Playlist management.
 
-Audio Experience
+### Audio Experience
 
 - Advanced equalizer.
 - Custom EQ presets.
@@ -38,21 +38,21 @@ Audio Experience
 - Audio playback optimization.
 - Lossless audio format support, subject to source and device capabilities.
 
-Playback
+### Playback
 
 - Background playback.
 - Media session integration.
 - Playback controls.
 - Audio output device awareness.
 
-Customization
+### Customization
 
 - AMOLED Black interface.
 - Sapphire Blue accent color.
 - Minimalist music-focused design.
 - Personalized listening experience.
 
-Extension System
+### Extension System
 
 - Planned extension and repository integration.
 - External music source support through compatible extensions.
@@ -60,23 +60,23 @@ Extension System
 
 Feature availability depends on the current development version. Some features may still be under development.
 
-Design Philosophy
+# Design Philosophy
 
 Azureus follows three core principles:
 
-01 — Minimalism
+### 01 — Minimalism
 
 An interface that stays out of the way of the music.
 
-02 — Audio First
+### 02 — Audio First
 
 Prioritizing playback quality, control, and customization.
 
-03 — Extensibility
+### 03 — Extensibility
 
 Building a foundation that can grow through additional features and compatible extensions.
 
-Technology Stack
+# Technology Stack
 
 Technology| Purpose
 Kotlin| Primary programming language
@@ -86,15 +86,15 @@ Room Database| Local music data
 DataStore| Application preferences
 GitHub Actions| Automated Android builds
 
-Screenshots
+# Screenshots
 
 Screenshots will be added as the application UI and features continue to evolve.
 
-Installation
+# Installation
 
 Download
 
-Visit the "GitHub Releases" (https://github.com/senszh-lab/Senszh-Labs/releases) page to find available builds.
+Visit the [GitHub Releases](https://github.com/senszh-lab/Senszh-Labs/releases) page to find available builds.
 
 1. Download the latest Azureus APK.
 2. Open the downloaded APK on your Android device.
@@ -116,7 +116,7 @@ Build Requirements
 
 Build Debug APK
 
-git clone https://github.com/senszh-lab/Senszh-Labs.git
+[git clone](https://github.com/senszh-lab/Senszh-Labs.git)
 
 cd Senszh-Labs
 
@@ -128,7 +128,7 @@ The generated APK will be available at:
 
 app/build/outputs/apk/debug/app-debug.apk
 
-Roadmap
+# Roadmap
 
 - [x] Initial Android application.
 - [x] Local music player foundation.
@@ -141,21 +141,21 @@ Roadmap
 - [ ] Discord Rich Presence integration.
 - [ ] Production-ready release.
 
-Roadmap items are subject to change as development progresses.
+**Roadmap items are subject to change as development progresses.**
 
-Contributing
+# Contributing
 
-Suggestions, bug reports, and feature ideas are welcome.
+***Suggestions, bug reports, and feature ideas are welcome.***
 
-If you encounter an issue or have an idea that could improve Azureus, feel free to open an issue in this repository.
+*If you encounter an issue or have an idea that could improve Azureus, feel free to open an issue in this repository.*
 
-Credits
+# Credits
 
 <div align="center">Project by Senszh & NULL//WAVE COLLECTIVE
 
-音楽の、その先へ。
+**音楽の、その先へ。**
 
-Beyond the Sound.
+***Beyond the Sound.***
 
 </div>---
 
