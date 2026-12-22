@@ -1,13 +1,13 @@
-<div align="center">AZUREUS
+<div align="center">
 
-Beyond the Sound.
+# AZUREUS
+### Beyond the Sound.
 
-A music player built for those who listen beyond the ordinary.
+<img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
+<img src="https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" />
+<img src="https://img.shields.io/badge/Status-In%20Development-3D8BFF?style=for-the-badge" />
 
-""Android" (https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)" (https://www.android.com/)
-""Kotlin" (https://img.shields.io/badge/Language-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)" (https://kotlinlang.org/)
-""Jetpack Compose" (https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)" (https://developer.android.com/compose)
-""Status" (https://img.shields.io/badge/Status-In%20Development-3D8BFF?style=flat-square)" (#)
+</div>
 
 ---
 
