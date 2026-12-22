@@ -52,17 +52,19 @@ jobs:
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Restore debug keystore from repository base64 if missing
+      - name: Generate Debug Keystore if missing
         run: |
-          if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              base64 --decode debug.keystore.base64 > debug.keystore
-            else
-              echo "ERROR: Neither debug.keystore nor debug.keystore.base64 is present."
-              echo "app/build.gradle.kts expects debug.keystore at the repository root."
-              exit 1
-            fi
-          fi
+          if [ ! -f debug.keystore ]; then keytool 
+          -genkeypair 
+       -v 
+        -keystore debug.keystore 
+         -storepass android 
+         -alias androiddebugkey 
+         -keypass android 
+       -keyalg RSA 
+        -keysize 2048 
+        -validity 10000 
+        -dname "CN=Android Debug,O=Android,C=US" fi
 
       - name: Ensure Gradle Wrapper is executable
         run: chmod +x gradlew
