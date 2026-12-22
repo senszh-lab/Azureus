@@ -1,0 +1,274 @@
+<resources>
+    <string name="app_name">Azureus</string>
+    <string name="app_tagline">Beyond the Sound.</string>
+    <string name="app_version_label">Version 1.0.0</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Late night listening</string>
+    <string name="home_recently_played">Recently Played</string>
+    <string name="home_recently_added">Recently Added</string>
+    <string name="home_most_played">Most Played</string>
+    <string name="home_quick_picks">Jump Back In</string>
+    <string name="home_see_all">See All</string>
+
+    <!-- Empty Library & Scanner -->
+    <string name="empty_library_title">Your library is empty</string>
+    <string name="empty_library_subtitle">Scan internal storage, choose a music folder, or import individual audio files to build your Azureus library.</string>
+    <string name="scan_music">Scan Music</string>
+    <string name="scan_again">Rescan Library</string>
+    <string name="import_audio_file">Import Audio Files</string>
+    <string name="select_music_folder">Add Music Folder</string>
+    <string name="scanner_title">Music Scanner</string>
+    <string name="scanner_subtitle">Supports FLAC, WAV, ALAC, MP3, AAC, OGG, and M4A.</string>
+    <string name="scanner_permission_denied">Storage permission denied. You can still import files or choose a folder using the system picker.</string>
+    <string name="scanner_stat_scanned">Scanned</string>
+    <string name="scanner_stat_imported">Imported</string>
+    <string name="scanner_stat_updated">Updated</string>
+    <string name="scanner_stat_duplicates">Duplicates</string>
+    <string name="scanner_stat_skipped">Unchanged</string>
+    <string name="scanner_stat_errors">Skipped / Error</string>
+    <string name="scanner_folders_title">Saved Music Folders</string>
+    <string name="scanner_no_folders">No custom folders added yet.</string>
+    <string name="scanner_remove_folder">Remove folder</string>
+    <string name="scanner_grant_permission">Grant Access</string>
+    <string name="scanner_phase_idle">Ready to scan</string>
+    <string name="scanner_phase_querying">Discovering audio files…</string>
+    <string name="scanner_phase_processing">Extracting metadata…</string>
+    <string name="scanner_phase_cleanup">Updating library index…</string>
+    <string name="scanner_phase_completed">Scan complete</string>
+    <string name="scanner_phase_error">Scan encountered an error</string>
+
+    <!-- Library -->
+    <string name="library_title">Library</string>
+    <string name="library_search_hint">Songs, artists, albums, genres</string>
+    <string name="library_songs">All Songs</string>
+    <string name="library_albums">Albums</string>
+    <string name="library_artists">Artists</string>
+    <string name="library_genres">Genres</string>
+    <string name="library_folders">Folders</string>
+    <string name="library_playlists">Playlists</string>
+    <string name="library_recently_added">Recently Added</string>
+    <string name="library_empty_search_title">No results found</string>
+    <string name="library_empty_search_subtitle">Try searching for another song, artist, album, or genre.</string>
+    <string name="library_clear_search">Clear</string>
+    <string name="library_songs_count">%1$d songs</string>
+    <string name="library_albums_count">%1$d albums</string>
+    <string name="library_tracks_count">%1$d tracks</string>
+    <string name="library_play_all">Play</string>
+    <string name="library_shuffle_all">Shuffle</string>
+    <string name="library_sort_by">Sort</string>
+    <string name="library_unknown_artist">Unknown Artist</string>
+    <string name="library_unknown_album">Unknown Album</string>
+    <string name="library_unknown_genre">Unknown Genre</string>
+
+    <!-- Playlists -->
+    <string name="playlist_create">New Playlist</string>
+    <string name="playlist_create_title">Create Playlist</string>
+    <string name="playlist_rename_title">Rename Playlist</string>
+    <string name="playlist_delete_title">Delete Playlist?</string>
+    <string name="playlist_delete_message">This removes the playlist \"%1$s\". Your audio files will remain in the library.</string>
+    <string name="playlist_name_hint">Playlist name</string>
+    <string name="playlist_description_hint">Description (optional)</string>
+    <string name="playlist_add_songs">Add Songs</string>
+    <string name="playlist_rename">Rename</string>
+    <string name="playlist_delete">Delete</string>
+    <string name="playlist_save">Save</string>
+    <string name="playlist_cancel">Cancel</string>
+    <string name="playlist_empty_title">No playlists yet</string>
+    <string name="playlist_empty_subtitle">Create a playlist to organize your local tracks.</string>
+    <string name="playlist_empty_tracks">No songs in this playlist yet. Tap Add Songs to include tracks.</string>
+    <string name="playlist_move_up">Move song up</string>
+    <string name="playlist_move_down">Move song down</string>
+    <string name="playlist_remove_song">Remove song</string>
+    <string name="playlist_all_added">All library songs are already in this playlist.</string>
+    <string name="playlist_favorites_name">Liked Songs</string>
+    <string name="playlist_favorites_subtitle">Tracks you marked as favorite</string>
+
+    <!-- Now Playing -->
+    <string name="now_playing_playing_from">PLAYING FROM</string>
+    <string name="now_playing_collapse">Collapse player</string>
+    <string name="now_playing_more_options">More options</string>
+    <string name="now_playing_previous">Previous track</string>
+    <string name="now_playing_play">Play</string>
+    <string name="now_playing_pause">Pause</string>
+    <string name="now_playing_next">Next track</string>
+    <string name="now_playing_shuffle">Shuffle</string>
+    <string name="now_playing_repeat">Repeat</string>
+    <string name="now_playing_favorite">Favorite</string>
+    <string name="now_playing_queue">Queue</string>
+    <string name="now_playing_audio_info_title">Audio Information</string>
+    <string name="now_playing_audio_info_subtitle">Source stream properties and active Android audio output route.</string>
+    <string name="now_playing_section_source">Source File</string>
+    <string name="now_playing_section_output">Audio Output</string>
+    <string name="now_playing_audio_codec">Codec</string>
+    <string name="now_playing_audio_classification">Quality</string>
+    <string name="now_playing_audio_bit_depth">Bit Depth</string>
+    <string name="now_playing_audio_sample_rate">Sample Rate</string>
+    <string name="now_playing_audio_channels">Channels</string>
+    <string name="now_playing_audio_bitrate">Bitrate</string>
+    <string name="now_playing_audio_container">Container</string>
+    <string name="now_playing_output_device">Device</string>
+    <string name="now_playing_output_type">Route Type</string>
+    <string name="now_playing_output_rates">Supported Rates</string>
+    <string name="now_playing_output_processing">Processing</string>
+    <string name="now_playing_shuffle_on">Shuffle on</string>
+    <string name="now_playing_shuffle_off">Shuffle off</string>
+    <string name="now_playing_repeat_off">Repeat off</string>
+    <string name="now_playing_repeat_all">Repeat all</string>
+    <string name="now_playing_repeat_one">Repeat one</string>
+    <string name="now_playing_buffering">Buffering…</string>
+    <string name="queue_play_next">Play Next</string>
+    <string name="queue_add_to_queue">Add to Queue</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_move_up">Move up</string>
+    <string name="queue_move_down">Move down</string>
+    <string name="queue_clear">Clear</string>
+    <string name="queue_empty">Queue is empty.</string>
+    <string name="dismiss_error">Dismiss</string>
+    <string name="track_more_options">Track options</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_audio">Audio &amp; Playback</string>
+    <string name="settings_section_integrations">Connected Services</string>
+    <string name="settings_section_personalization">Personalization</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_audio_quality">Audio Quality</string>
+    <string name="settings_audio_quality_subtitle">Source-preserving local playback</string>
+    <string name="settings_equalizer">Equalizer</string>
+    <string name="settings_equalizer_subtitle">10-band graphic &amp; parametric EQ • Import/Export</string>
+    <string name="settings_discord">Discord Integration</string>
+    <string name="settings_discord_subtitle">Rich Presence • Not connected</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_subtitle">AMOLED Black • Sapphire Blue</string>
+    <string name="settings_library_management">Library Management</string>
+    <string name="settings_library_management_subtitle">Local scanner, folders &amp; Room database</string>
+    <string name="settings_about">About Azureus</string>
+    <string name="settings_about_subtitle">Beyond the Sound. • v1.0.0</string>
+    <string name="settings_coming_soon">Coming in a future step</string>
+    <string name="settings_dismiss">Done</string>
+
+    <!-- Step 04 Advanced Audio -->
+    <string name="settings_section_advanced_audio">Advanced Audio</string>
+    <string name="settings_gapless">Gapless Playback</string>
+    <string name="settings_gapless_on_subtitle">Seamless transitions between consecutive tracks</string>
+    <string name="settings_gapless_off_subtitle">Brief pause inserted between tracks</string>
+    <string name="settings_crossfade">Crossfade</string>
+    <string name="settings_crossfade_off">Off</string>
+    <string name="settings_crossfade_active">%1$ds smooth fade</string>
+    <string name="settings_crossfade_subtitle">Smoothly blend consecutive tracks using an equal-power curve. Disabled automatically for single-track repeat.</string>
+    <string name="settings_replay_gain">ReplayGain</string>
+    <string name="settings_replay_gain_subtitle">Read-only loudness normalization. Original audio files are never modified and peak limiting prevents clipping.</string>
+    <string name="settings_playback_speed">Playback Speed</string>
+    <string name="settings_playback_speed_subtitle">Adjust playback speed without altering pitch.</string>
+    <string name="settings_sleep_timer">Sleep Timer</string>
+    <string name="settings_sleep_timer_off">Off</string>
+    <string name="settings_sleep_timer_end_of_track">Stop after current track</string>
+    <string name="settings_sleep_timer_subtitle">Pause playback automatically while playing in the foreground or background.</string>
+    <string name="settings_sleep_timer_custom_hint">Custom minutes (1–720)</string>
+    <string name="settings_sleep_timer_start">Start</string>
+    <string name="settings_sleep_timer_cancel">Cancel Timer</string>
+    <string name="settings_audio_output_info">Audio Output Information</string>
+    <string name="settings_audio_output_subtitle">Active hardware route, mixer sample rate, and source comparison.</string>
+    <string name="output_mixer_rate">Output Rate (Mixer)</string>
+    <string name="output_rate_unavailable">Not reported by device</string>
+    <string name="output_channel_config">Channel Config</string>
+    <string name="output_connected_routes">Connected Routes</string>
+    <string name="output_active_badge">ACTIVE</string>
+    <string name="now_playing_output_source_section">Current Source File</string>
+    <string name="now_playing_replay_gain_label">ReplayGain</string>
+    <string name="now_playing_speed_cd">Playback speed %1$s</string>
+    <string name="now_playing_timer_cd">Sleep timer</string>
+    <string name="cd_decrease_crossfade">Decrease crossfade duration</string>
+    <string name="cd_increase_crossfade">Increase crossfade duration</string>
+
+    <!-- Step 06 Equalizer & Universal Import/Export -->
+    <string name="eq_import">Import EQ</string>
+    <string name="eq_export">Export EQ</string>
+    <string name="eq_tab_controls">EQ Controls</string>
+    <string name="eq_tab_presets">Presets</string>
+    <string name="eq_preamp">Preamp</string>
+    <string name="eq_reset_flat">Reset Flat</string>
+    <string name="eq_save_custom">Save Custom</string>
+    <string name="eq_save_custom_short">Save Custom</string>
+    <string name="eq_apply">Apply</string>
+    <string name="eq_section_builtin">Built-in Presets</string>
+    <string name="eq_section_custom">Custom Presets</string>
+    <string name="eq_section_imported">Imported Presets</string>
+    <string name="eq_no_imported_presets">No imported presets yet. Tap Import EQ to load APO, Peace, Poweramp, Wavelet, Azureus JSON, CSV, or TXT files.</string>
+    <string name="eq_no_custom_presets">No custom presets saved yet.</string>
+    <string name="eq_no_parametric_filters">No parametric filters loaded. Import a Peace, Poweramp, or Azureus parametric preset.</string>
+    <string name="eq_rename_preset">Rename Preset</string>
+    <string name="eq_delete_preset_title">Delete Preset?</string>
+    <string name="eq_delete_preset_message">Remove preset \"%1$s\" from your library?</string>
+    <string name="eq_import_preview_title">Import Preview</string>
+    <string name="eq_preset_name_label">Preset Name</string>
+    <string name="eq_convert_to_graphic">Convert to 10-Band Graphic</string>
+    <string name="eq_convert_to_graphic_hint">Off preserves exact parametric filters in Azureus.</string>
+    <string name="eq_export_title">Export Format</string>
+
+    <!-- Discord Rich Presence (Social SDK 1.10+ Android RPC) -->
+    <string name="discord_title">Discord Rich Presence</string>
+    <string name="discord_diag_client">Discord Android</string>
+    <string name="discord_diag_sdk">Social SDK</string>
+    <string name="discord_diag_transport">Transport</string>
+    <string name="discord_transport_value">Android RPC (No OAuth)</string>
+    <string name="discord_app_id_label">Discord Application ID</string>
+    <string name="discord_app_id_hint">Public numeric ID from Discord Developer Portal (no secrets stored).</string>
+    <string name="discord_app_id_invalid">Enter a valid 17–20 digit numeric Application ID.</string>
+    <string name="discord_option_album">Include album name</string>
+    <string name="discord_option_elapsed">Show elapsed playback time</string>
+    <string name="discord_test_connection">Test Connection</string>
+    <string name="discord_clear_status">Clear Status</string>
+    <string name="discord_preview_header">ACTIVITY PREVIEW</string>
+    <string name="discord_preview_idle">Start playing a track to preview</string>
+    <string name="discord_preview_asset_note">Uses Azureus Sapphire Blue asset only</string>
+    <string name="discord_manual_sdk_note">Native Discord Social SDK 1.10+ binaries (libdiscord_partner_sdk.so + JNI bridge) are not bundled yet. See docs/DISCORD_SOCIAL_SDK_SETUP.md to add them manually; Azureus will never fake a connected state.</string>
+    <string name="cd_discord_asset_logo">Azureus Sapphire Blue Discord artwork asset</string>
+
+    <!-- About Azureus -->
+    <string name="about_hero_description">A music player designed for those who experience music beyond the ordinary.</string>
+    <string name="about_version_build_inline">Version %1$s (%2$d)</string>
+    <string name="about_editorial_p1">Azureus is a music player built around the idea that music deserves to be experienced without boundaries.</string>
+    <string name="about_editorial_p2">Designed for music enthusiasts who value sound quality, personalization, and simplicity, Azureus brings your music library and listening experience together in one place.</string>
+    <string name="about_project_credit">Project by Senszh &amp; NULL//WAVE COLLECTIVE</string>
+    <string name="about_section_features">Core Features</string>
+    <string name="about_coming_soon">Coming Soon</string>
+    <string name="about_section_technology">Technology &amp; Credits</string>
+    <string name="about_third_party_licenses">Third-Party Licenses</string>
+    <string name="about_licenses_subtitle">Open-source software notices and optional external SDK terms.</string>
+    <string name="about_section_project_info">Project Information</string>
+    <string name="about_info_version">Version</string>
+    <string name="about_info_build">Build Number</string>
+    <string name="about_info_package">Package Name</string>
+    <string name="about_info_min_android">Minimum Android</string>
+    <string name="about_tap_to_copy_hint">Tap version, build number, or package name to copy.</string>
+    <string name="about_copied_version">Version copied to clipboard</string>
+    <string name="about_copied_build">Build number copied to clipboard</string>
+    <string name="about_copied_package">Package name copied to clipboard</string>
+    <string name="about_copy_failed">Unable to copy to clipboard</string>
+    <string name="about_copy_cd">Copy %1$s</string>
+    <string name="about_section_links">Links</string>
+    <string name="about_open_link_cd">Open %1$s</string>
+    <string name="about_link_open_failed">No app found to open this link</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_album_art">Album artwork for %1$s</string>
+    <string name="cd_artist_avatar">Artwork for %1$s</string>
+    <string name="cd_mini_player">Open Now Playing for %1$s by %2$s</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_search">Search library</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_chevron">Open %1$s</string>
+    <string name="cd_app_logo">Azureus logo</string>
+    <string name="cd_open_scanner">Open music scanner</string>
+</resources>

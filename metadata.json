@@ -1,0 +1,6 @@
+{
+  "name": "Azureus",
+  "description": "Beyond the Sound. An elegant, minimalist AMOLED music player inspired by Apple Music.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
