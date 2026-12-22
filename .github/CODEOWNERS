@@ -1,10 +1,9 @@
-Protect Android release signing and build configuration
+Azureus protected configuration
 
-/app/build.gradle.kts
-/app/proguard-rules.pro
-/gradle.properties
-/gradle/wrapper/
-/settings.gradle.kts
-/build.gradle.kts
-/.github/workflows/
-/.github/CODEOWNERS
+/app/build.gradle.kts @senszh-lab
+/gradle.properties @senszh-lab
+/gradle/wrapper/ @senszh-lab
+/settings.gradle.kts @senszh-lab
+/build.gradle.kts @senszh-lab
+/.github/workflows/ @senszh-lab
+/.github/CODEOWNERS @senszh-lab
