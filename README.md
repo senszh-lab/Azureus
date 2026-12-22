@@ -78,13 +78,19 @@ Building a foundation that can grow through additional features and compatible e
 
 # Technology Stack
 
-Technology| Purpose
-Kotlin| Primary programming language
-Jetpack Compose| User interface
-Android Media3| Audio playback
-Room Database| Local music data
-DataStore| Application preferences
-GitHub Actions| Automated Android builds
+Technology : Purpose Kotlin 
+
+Primary programming language : Jetpack Compose
+
+User interface : Android Media3
+
+Audio playback : Room Database
+
+Local music data : DataStore
+
+Application preferences : GitHub Actions
+
+Automated : Android builds
 
 # Screenshots
 
