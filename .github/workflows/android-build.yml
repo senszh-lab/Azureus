@@ -53,7 +53,7 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Generate Debug Keystore if missing
-           run: |
+         run: |
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair \
               -v \
