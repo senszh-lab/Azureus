@@ -1,0 +1,10 @@
+Protect Android release signing and build configuration
+
+/app/build.gradle.kts
+/app/proguard-rules.pro
+/gradle.properties
+/gradle/wrapper/
+/settings.gradle.kts
+/build.gradle.kts
+/.github/workflows/
+/.github/CODEOWNERS
