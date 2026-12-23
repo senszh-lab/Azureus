@@ -27,5 +27,6 @@ enum class SettingsDetailSheet {
     DISCORD,
     APPEARANCE,
     LIBRARY_MANAGEMENT,
+    LISTENING_STATS,
     ABOUT,
 }

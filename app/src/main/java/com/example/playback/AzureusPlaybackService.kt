@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -20,11 +21,18 @@ import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.example.MainActivity
+import com.example.data.local.AzureusDatabase
+import com.example.data.stats.ListeningStatsRepository
 import com.example.discord.DiscordPresenceManager
 import com.example.discord.DiscordSocialSdkClient
 import com.example.domain.model.AdvancedAudioSettings
+import com.example.domain.model.ArtworkSpec
+import com.example.domain.model.AudioCodec
+import com.example.domain.model.AudioFormatSpec
 import com.example.domain.model.DiscordConfig
 import com.example.domain.model.EqualizerState
+import com.example.domain.model.ListeningSessionRecord
+import com.example.domain.model.Track
 import com.example.domain.model.ReplayGainInfo
 import com.example.domain.model.SleepTimerMode
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +66,9 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
     private lateinit var sleepTimerManager: SleepTimerManager
     private lateinit var crossfadeController: CrossfadeController
     private lateinit var discordPresenceManager: DiscordPresenceManager
+    private lateinit var listeningStatsRepository: ListeningStatsRepository
+    private lateinit var listeningSessionTracker: ListeningSessionTracker
+    private var statsCheckpointJob: Job? = null
 
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -113,7 +124,15 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
             scope = ioScope,
         )
 
-        // Observe outputs, sleep timer, & Discord Rich Presence runtime state
+        listeningStatsRepository = ListeningStatsRepository(
+            dao = AzureusDatabase.getInstance(applicationContext).listeningStatsDao(),
+            preferences = preferences,
+        )
+        listeningSessionTracker = ListeningSessionTracker(
+            persistSession = { record -> persistListeningSession(record) },
+        )
+
+        // Observe outputs, sleep timer, listening threshold config & Discord Rich Presence runtime state
         mainScope.launch {
             outputMonitor.outputInfo.collect { info ->
                 PlaybackEngineBridge.publishOutputInfo(info)
@@ -127,6 +146,11 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
         mainScope.launch {
             discordPresenceManager.runtimeState.collect { discordState ->
                 PlaybackEngineBridge.publishDiscordRuntimeState(discordState)
+            }
+        }
+        mainScope.launch {
+            listeningStatsRepository.configFlow.collect { config ->
+                listeningSessionTracker.updateConfig(config)
             }
         }
 
@@ -208,18 +232,38 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
             if (isPlaying) {
                 applyReplayGainToPrimary()
                 startCrossfadeMonitorIfNeeded()
+                startStatsCheckpointLoop()
             } else {
                 cancelActiveCrossfadeAndRestoreVolume()
                 stopCrossfadeMonitor()
+                stopStatsCheckpointLoop()
                 persistCurrentPosition()
+            }
+            if (::listeningSessionTracker.isInitialized) {
+                val track = resolveCurrentTrackForStats(player.currentMediaItem)
+                val posMs = player.currentPosition.coerceAtLeast(0L)
+                val durMs = resolveCurrentDurationMs(track)
+                listeningSessionTracker.onIsPlayingChanged(isPlaying, track, posMs, durMs)
             }
             syncDiscordFromPlayer(force = false)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             gaplessBoundaryJob?.cancel()
+            val nextTrack = resolveCurrentTrackForStats(mediaItem)
+            val nextPosMs = player.currentPosition.coerceAtLeast(0L)
+            val nextDurMs = resolveCurrentDurationMs(nextTrack)
             if (isInternalCrossfadeSwap) {
                 isInternalCrossfadeSwap = false
+                if (::listeningSessionTracker.isInitialized) {
+                    listeningSessionTracker.onTrackTransition(
+                        nextTrack = nextTrack,
+                        isAutoCompleted = true,
+                        nextPositionMs = nextPosMs,
+                        nextDurationMs = nextDurMs,
+                        isPlaying = player.isPlaying,
+                    )
+                }
                 applyReplayGainToPrimary()
                 persistCurrentPosition()
                 syncDiscordFromPlayer(force = true)
@@ -227,6 +271,16 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
             }
 
             cancelActiveCrossfadeAndRestoreVolume()
+
+            if (::listeningSessionTracker.isInitialized) {
+                listeningSessionTracker.onTrackTransition(
+                    nextTrack = nextTrack,
+                    isAutoCompleted = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
+                    nextPositionMs = nextPosMs,
+                    nextDurationMs = nextDurMs,
+                    isPlaying = player.isPlaying,
+                )
+            }
 
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 if (sleepTimerManager.onTrackTransitionedOrEnded()) {
@@ -259,15 +313,30 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
             if (playbackState == Player.STATE_ENDED) {
                 cancelActiveCrossfadeAndRestoreVolume()
                 stopCrossfadeMonitor()
+                stopStatsCheckpointLoop()
+                if (::listeningSessionTracker.isInitialized) {
+                    listeningSessionTracker.onPlaybackEnded(player.currentPosition.coerceAtLeast(0L))
+                }
                 sleepTimerManager.onTrackTransitionedOrEnded()
                 persistCurrentPosition()
                 if (::discordPresenceManager.isInitialized) {
                     ioScope.launch { discordPresenceManager.onPlaybackStopped() }
                 }
             } else if (playbackState == Player.STATE_IDLE && player.mediaItemCount == 0) {
+                stopStatsCheckpointLoop()
+                if (::listeningSessionTracker.isInitialized) {
+                    listeningSessionTracker.onPlaybackInterrupted(player.currentPosition.coerceAtLeast(0L))
+                }
                 if (::discordPresenceManager.isInitialized) {
                     ioScope.launch { discordPresenceManager.onPlaybackStopped() }
                 }
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            stopStatsCheckpointLoop()
+            if (::listeningSessionTracker.isInitialized) {
+                listeningSessionTracker.onPlaybackInterrupted(player.currentPosition.coerceAtLeast(0L))
             }
         }
 
@@ -279,6 +348,9 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 gaplessBoundaryJob?.cancel()
                 cancelActiveCrossfadeAndRestoreVolume()
+                if (::listeningSessionTracker.isInitialized) {
+                    listeningSessionTracker.onSeek(newPosition.positionMs, player.isPlaying)
+                }
                 syncDiscordSeekFromPlayer(newPosition.positionMs)
             }
         }
@@ -509,7 +581,15 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
     override fun onTaskRemoved(rootIntent: Intent?) {
         persistCurrentPosition()
         val currentPlayer = mediaSession?.player
-        if (currentPlayer == null || !currentPlayer.playWhenReady || currentPlayer.mediaItemCount == 0) {
+        if (::listeningSessionTracker.isInitialized && currentPlayer != null) {
+            val posMs = currentPlayer.currentPosition.coerceAtLeast(0L)
+            if (!currentPlayer.playWhenReady || currentPlayer.mediaItemCount == 0) {
+                listeningSessionTracker.flushAndClose(posMs, interrupted = true)
+                stopSelf()
+            } else {
+                listeningSessionTracker.onPeriodicCheckpoint(posMs)
+            }
+        } else if (currentPlayer == null || !currentPlayer.playWhenReady || currentPlayer.mediaItemCount == 0) {
             stopSelf()
         }
     }
@@ -517,9 +597,13 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
     override fun onDestroy() {
         PlaybackEngineBridge.unregisterServiceHandler(this)
         stopCrossfadeMonitor()
+        stopStatsCheckpointLoop()
         gaplessBoundaryJob?.cancel()
         sleepTimerManager.cancel()
         crossfadeController.cancel()
+        if (::listeningSessionTracker.isInitialized && ::player.isInitialized) {
+            listeningSessionTracker.flushAndClose(player.currentPosition.coerceAtLeast(0L), interrupted = true)
+        }
         if (::discordPresenceManager.isInitialized) {
             discordPresenceManager.release()
         }
@@ -613,6 +697,69 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
         }
     }
 
+    private fun startStatsCheckpointLoop() {
+        if (statsCheckpointJob?.isActive == true) return
+        statsCheckpointJob = mainScope.launch {
+            while (isActive) {
+                delay(STATS_CHECKPOINT_INTERVAL_MS)
+                if (::player.isInitialized && player.isPlaying && ::listeningSessionTracker.isInitialized) {
+                    listeningSessionTracker.onPeriodicCheckpoint(player.currentPosition.coerceAtLeast(0L))
+                } else {
+                    break
+                }
+            }
+        }
+    }
+
+    private fun stopStatsCheckpointLoop() {
+        statsCheckpointJob?.cancel()
+        statsCheckpointJob = null
+    }
+
+    private fun resolveCurrentTrackForStats(mediaItem: MediaItem?): Track? {
+        if (mediaItem == null) return null
+        val bridged = PlaybackEngineBridge.findTrack(mediaItem.mediaId)
+        if (bridged != null) return bridged
+        val meta = mediaItem.mediaMetadata
+        val title = meta.title?.toString()?.takeIf { it.isNotBlank() } ?: return null
+        val artist = meta.artist?.toString()?.takeIf { it.isNotBlank() } ?: "Unknown Artist"
+        val album = meta.albumTitle?.toString()?.takeIf { it.isNotBlank() } ?: "Unknown Album"
+        return Track(
+            id = mediaItem.mediaId,
+            contentUri = mediaItem.localConfiguration?.uri?.toString().orEmpty(),
+            title = title,
+            artistId = artist.lowercase(),
+            artistName = artist,
+            albumId = album.lowercase(),
+            albumTitle = album,
+            albumArtist = meta.albumArtist?.toString() ?: artist,
+            durationMs = resolveCurrentDurationMs(null),
+            trackNumber = meta.trackNumber,
+            genre = meta.genre?.toString(),
+            audioFormat = AudioFormatSpec(codec = AudioCodec.UNKNOWN),
+            sourceFolder = "",
+            folderDisplayName = "",
+            artwork = meta.artworkUri?.toString()?.takeIf { it.isNotBlank() }?.let { ArtworkSpec.LocalUri(it) } ?: ArtworkSpec.Placeholder,
+        )
+    }
+
+    private fun resolveCurrentDurationMs(track: Track?): Long {
+        if (!::player.isInitialized) return track?.durationMs ?: 0L
+        return player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: (track?.durationMs ?: 0L)
+    }
+
+    private fun persistListeningSession(record: ListeningSessionRecord) {
+        if (!::listeningStatsRepository.isInitialized) return
+        // Independent IO scope ensures final flush during onDestroy/service recreation completes cleanly
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                listeningStatsRepository.upsertSession(record)
+            } catch (_: Throwable) {
+                // Best effort persistence
+            }
+        }
+    }
+
     private fun persistFinalPosition() {
         if (!::player.isInitialized) return
         val trackId = player.currentMediaItem?.mediaId
@@ -624,5 +771,9 @@ class AzureusPlaybackService : MediaSessionService(), PlaybackEngineBridge.Servi
                 // Best effort persistence
             }
         }
+    }
+
+    companion object {
+        private const val STATS_CHECKPOINT_INTERVAL_MS = 30_000L
     }
 }
