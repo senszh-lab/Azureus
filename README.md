@@ -78,13 +78,19 @@ Building a foundation that can grow through additional features and compatible e
 
 # Technology Stack
 
-Technology| Purpose
-Kotlin| Primary programming language
-Jetpack Compose| User interface
-Android Media3| Audio playback
-Room Database| Local music data
-DataStore| Application preferences
-GitHub Actions| Automated Android builds
+Technology Purpose ***Kotlin***
+
+Primary programming language ***Jetpack Compose***
+
+User interface ***Android Media3***
+
+Audio playback ***Room Database***
+
+Local music data ***DataStore***
+
+Application preferences ***GitHub Actions***
+
+Automated ***Android builds***
 
 # Screenshots
 
@@ -134,10 +140,10 @@ app/build/outputs/apk/debug/app-debug.apk
 - [x] Local music player foundation.
 - [x] Automated Debug APK builds.
 - [x] GitHub Actions integration.
-- [ ] Permanent release signing.
-- [ ] Advanced audio processing.
-- [ ] Enhanced music library management.
-- [ ] Mornye extension integration.
+- [x] Permanent release signing.
+- [x] Advanced audio processing.
+- [x] Enhanced music library management.
+- [x] Mornye extension integration.
 - [ ] Discord Rich Presence integration.
 - [ ] Production-ready release.
 
