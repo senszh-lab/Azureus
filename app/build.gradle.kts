@@ -22,6 +22,19 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+
+  testOptions {
+    unitTests.all {
+      it.systemProperty(
+        "robolectric.dependency.repo.url",
+        "https://repo.maven.apache.org/maven2"
+      )
+      it.systemProperty(
+        "robolectric.dependency.repo.id",
+        "mavenCentral"
+      )
+    }
+  }
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
