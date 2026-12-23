@@ -16,6 +16,7 @@ import com.example.domain.model.BuiltInEqPresets
 import com.example.domain.model.DiscordConfig
 import com.example.domain.model.EqMode
 import com.example.domain.model.EqualizerState
+import com.example.domain.model.ListeningStatsConfig
 import com.example.domain.model.RepeatMode
 import com.example.domain.model.ReplayGainMode
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -70,6 +71,10 @@ class PlaybackPreferences(private val context: Context) {
         val DISCORD_APP_ID = stringPreferencesKey("discord_application_id")
         val DISCORD_INCLUDE_ALBUM = booleanPreferencesKey("discord_include_album")
         val DISCORD_SHOW_ELAPSED = booleanPreferencesKey("discord_show_elapsed")
+
+        // Listening Statistics thresholds
+        val STATS_MIN_THRESHOLD_SEC = intPreferencesKey("stats_min_threshold_sec")
+        val STATS_MIN_THRESHOLD_PERCENT = intPreferencesKey("stats_min_threshold_percent")
     }
 
     val stateFlow = context.playbackDataStore.data.map { prefs ->
@@ -168,6 +173,24 @@ class PlaybackPreferences(private val context: Context) {
             }
             prefs[Keys.DISCORD_INCLUDE_ALBUM] = config.includeAlbumName
             prefs[Keys.DISCORD_SHOW_ELAPSED] = config.showElapsedTime
+        }
+    }
+
+    val listeningStatsConfigFlow = context.playbackDataStore.data.map { prefs ->
+        ListeningStatsConfig(
+            minPlayThresholdSeconds = (prefs[Keys.STATS_MIN_THRESHOLD_SEC]
+                ?: ListeningStatsConfig.DEFAULT_MIN_THRESHOLD_SECONDS).coerceIn(5, 300),
+            minPlayThresholdPercent = (prefs[Keys.STATS_MIN_THRESHOLD_PERCENT]
+                ?: ListeningStatsConfig.DEFAULT_MIN_THRESHOLD_PERCENT).coerceIn(10, 100),
+        )
+    }
+
+    suspend fun readListeningStatsConfig(): ListeningStatsConfig = listeningStatsConfigFlow.first()
+
+    suspend fun saveListeningStatsConfig(config: ListeningStatsConfig) {
+        context.playbackDataStore.edit { prefs ->
+            prefs[Keys.STATS_MIN_THRESHOLD_SEC] = config.clampedSeconds
+            prefs[Keys.STATS_MIN_THRESHOLD_PERCENT] = config.clampedPercent
         }
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Equalizer
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.GraphicEq
@@ -270,8 +271,16 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_library_management),
                     subtitle = stringResource(R.string.settings_library_management_subtitle),
                     onClick = { onOpenSheet(SettingsDetailSheet.LIBRARY_MANAGEMENT) },
-                    showDivider = false,
                     testTag = "settings_library_management",
+                )
+                SettingsRow(
+                    icon = Icons.Outlined.BarChart,
+                    iconTint = SapphireBlue,
+                    title = stringResource(R.string.settings_listening_stats),
+                    subtitle = stringResource(R.string.settings_listening_stats_subtitle),
+                    onClick = { onOpenSheet(SettingsDetailSheet.LISTENING_STATS) },
+                    showDivider = false,
+                    testTag = "settings_listening_stats",
                 )
             }
             Spacer(modifier = Modifier.height(22.dp))
@@ -311,7 +320,7 @@ fun SettingsScreen(
     }
 
     val activeSheet = uiState.activeSettingsSheet
-    if (activeSheet != null && activeSheet != SettingsDetailSheet.ABOUT) {
+    if (activeSheet != null && activeSheet != SettingsDetailSheet.ABOUT && activeSheet != SettingsDetailSheet.LISTENING_STATS) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = onDismissSheet,
@@ -409,6 +418,7 @@ fun SettingsScreen(
                     onDismiss = onDismissSheet,
                 )
 
+                SettingsDetailSheet.LISTENING_STATS -> Unit
                 SettingsDetailSheet.ABOUT -> Unit
             }
         }

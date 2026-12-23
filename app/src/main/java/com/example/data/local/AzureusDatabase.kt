@@ -20,8 +20,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ExtensionPermissionEntity::class,
         ExtensionStorageEntity::class,
         ExtensionDownloadEntity::class,
+        TrackLyricsEntity::class,
+        LyricsLineEntity::class,
+        TrackLyricsOffsetEntity::class,
+        LyricsSearchCacheEntity::class,
+        ListeningSessionEntity::class,
     ],
-    version = 5,
+    version = 7,
     exportSchema = false,
 )
 abstract class AzureusDatabase : RoomDatabase() {
@@ -32,6 +37,8 @@ abstract class AzureusDatabase : RoomDatabase() {
     abstract fun repositoryDao(): RepositoryDao
     abstract fun installedExtensionDao(): InstalledExtensionDao
     abstract fun extensionDownloadDao(): ExtensionDownloadDao
+    abstract fun lyricsDao(): LyricsDao
+    abstract fun listeningStatsDao(): ListeningStatsDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -208,6 +215,113 @@ abstract class AzureusDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS track_lyrics (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        trackId TEXT NOT NULL,
+                        sourceType TEXT NOT NULL,
+                        syncType TEXT NOT NULL,
+                        providerName TEXT,
+                        providerTrackId TEXT,
+                        providerAttribution TEXT,
+                        language TEXT,
+                        isInstrumental INTEGER NOT NULL,
+                        isManualOverride INTEGER NOT NULL,
+                        offsetMs INTEGER NOT NULL,
+                        plainText TEXT NOT NULL,
+                        rawContent TEXT,
+                        titleTag TEXT,
+                        artistTag TEXT,
+                        albumTag TEXT,
+                        embeddedOffsetMs INTEGER NOT NULL,
+                        updatedAtMs INTEGER NOT NULL,
+                        cachedAtMs INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_track_lyrics_trackId_sourceType ON track_lyrics (trackId, sourceType)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_track_lyrics_trackId ON track_lyrics (trackId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_track_lyrics_isManualOverride ON track_lyrics (isManualOverride)")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS lyrics_lines (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        lyricsId TEXT NOT NULL,
+                        orderIndex INTEGER NOT NULL,
+                        timestampMs INTEGER,
+                        text TEXT NOT NULL,
+                        translation TEXT,
+                        isRepeatedTimestamp INTEGER NOT NULL,
+                        FOREIGN KEY(lyricsId) REFERENCES track_lyrics(id) ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_lyrics_lines_lyricsId_orderIndex ON lyrics_lines (lyricsId, orderIndex)")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS track_lyrics_offsets (
+                        trackId TEXT NOT NULL PRIMARY KEY,
+                        offsetMs INTEGER NOT NULL,
+                        updatedAtMs INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS lyrics_search_cache (
+                        cacheKey TEXT NOT NULL PRIMARY KEY,
+                        searchedAtMs INTEGER NOT NULL,
+                        foundAny INTEGER NOT NULL,
+                        resultsJson TEXT
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS listening_sessions (
+                        sessionId TEXT NOT NULL PRIMARY KEY,
+                        trackId TEXT NOT NULL,
+                        trackTitle TEXT NOT NULL,
+                        artistId TEXT NOT NULL,
+                        artistName TEXT NOT NULL,
+                        albumId TEXT NOT NULL,
+                        albumTitle TEXT NOT NULL,
+                        genre TEXT,
+                        artworkUri TEXT,
+                        startedAtMs INTEGER NOT NULL,
+                        endedAtMs INTEGER NOT NULL,
+                        listenedDurationMs INTEGER NOT NULL,
+                        trackDurationMs INTEGER NOT NULL,
+                        lastPositionMs INTEGER NOT NULL,
+                        countedAsPlay INTEGER NOT NULL,
+                        completed INTEGER NOT NULL,
+                        interrupted INTEGER NOT NULL,
+                        dateKey TEXT NOT NULL,
+                        yearMonthKey TEXT NOT NULL,
+                        year INTEGER NOT NULL,
+                        hourOfDay INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_startedAtMs ON listening_sessions (startedAtMs)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_trackId ON listening_sessions (trackId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_artistId ON listening_sessions (artistId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_albumId ON listening_sessions (albumId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_dateKey ON listening_sessions (dateKey)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_year ON listening_sessions (year)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_yearMonthKey ON listening_sessions (yearMonthKey)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_sessions_countedAsPlay ON listening_sessions (countedAsPlay)")
+            }
+        }
+
         @Volatile
         private var instance: AzureusDatabase? = null
 
@@ -218,7 +332,14 @@ abstract class AzureusDatabase : RoomDatabase() {
                     AzureusDatabase::class.java,
                     "azureus_library.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                    )
                     .build()
                     .also { instance = it }
             }

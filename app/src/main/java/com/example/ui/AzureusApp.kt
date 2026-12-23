@@ -72,10 +72,19 @@ import com.example.ui.screens.library.LibraryDetailHost
 import com.example.ui.screens.library.LibraryScreen
 import com.example.ui.screens.nowplaying.NowPlayingScreen
 import com.example.domain.model.EqExportFormat
+import com.example.domain.model.LyricsSourceType
+import com.example.ui.screens.lyrics.LyricsEditorScreen
+import com.example.ui.screens.lyrics.LyricsOffsetSheetContent
+import com.example.ui.screens.lyrics.LyricsScreen
+import com.example.ui.screens.lyrics.LyricsSearchSheetContent
 import com.example.ui.screens.settings.AboutAzureusScreen
 import com.example.ui.screens.settings.EqExportFormatSheetContent
 import com.example.ui.screens.settings.EqImportPreviewSheetContent
 import com.example.ui.screens.settings.SettingsScreen
+import com.example.ui.screens.stats.ListeningStatsScreen
+import com.example.ui.screens.stats.PlayThresholdDialog
+import com.example.ui.screens.stats.ResetStatsConfirmDialog
+import com.example.ui.screens.stats.StatsExportSheetContent
 import com.example.ui.state.LibraryCategory
 import com.example.ui.state.MainDestination
 import com.example.ui.state.SettingsDetailSheet
@@ -85,6 +94,9 @@ import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceHairline
 import com.example.ui.viewmodel.AzureusViewModel
 import com.example.ui.viewmodel.ExtensionsViewModel
+import com.example.ui.viewmodel.ListeningStatsViewModel
+import com.example.ui.viewmodel.LyricsViewModel
+import com.example.ui.viewmodel.StatsExportFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,6 +110,24 @@ fun AzureusApp() {
     val extensionsFactory = remember(context) { ExtensionsViewModel.Factory(context) }
     val extensionsViewModel: ExtensionsViewModel = viewModel(factory = extensionsFactory)
     val extensionsUiState by extensionsViewModel.uiState.collectAsStateWithLifecycle()
+
+    val lyricsFactory = remember(context) { LyricsViewModel.Factory(context) }
+    val lyricsViewModel: LyricsViewModel = viewModel(factory = lyricsFactory)
+    val lyricsUiState by lyricsViewModel.uiState.collectAsStateWithLifecycle()
+
+    val statsFactory = remember(context) { ListeningStatsViewModel.Factory(context) }
+    val statsViewModel: ListeningStatsViewModel = viewModel(factory = statsFactory)
+    val statsUiState by statsViewModel.uiState.collectAsStateWithLifecycle()
+
+    var isLyricsExpanded by remember { mutableStateOf(false) }
+
+    val activePlaybackTrack = uiState.playback.currentTrack
+    LaunchedEffect(activePlaybackTrack?.id) {
+        lyricsViewModel.onTrackChanged(activePlaybackTrack)
+        if (activePlaybackTrack == null) {
+            isLyricsExpanded = false
+        }
+    }
 
     val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Manifest.permission.READ_MEDIA_AUDIO
@@ -166,6 +196,28 @@ fun AzureusApp() {
                 duration = SnackbarDuration.Short,
             )
             extensionsViewModel.clearStatusMessage()
+        }
+    }
+
+    val lyricsStatusMessage = lyricsUiState.statusMessage
+    LaunchedEffect(lyricsStatusMessage) {
+        if (lyricsStatusMessage != null) {
+            snackbarHostState.showSnackbar(
+                message = lyricsStatusMessage,
+                duration = SnackbarDuration.Short,
+            )
+            lyricsViewModel.clearStatusMessage()
+        }
+    }
+
+    val statsStatusMessage = statsUiState.statusMessage
+    LaunchedEffect(statsStatusMessage) {
+        if (statsStatusMessage != null) {
+            snackbarHostState.showSnackbar(
+                message = statsStatusMessage,
+                duration = SnackbarDuration.Short,
+            )
+            statsViewModel.clearStatusMessage()
         }
     }
 
@@ -290,6 +342,78 @@ fun AzureusApp() {
                 EqExportFormat.AZUREUS_JSON -> eqExportJsonLauncher.launch(suggested)
                 EqExportFormat.GENERIC_CSV -> eqExportCsvLauncher.launch(suggested)
                 EqExportFormat.EQUALIZER_APO_GRAPHIC_EQ -> eqExportTxtLauncher.launch(suggested)
+            }
+        }
+    }
+
+    // SAF launcher for importing local .lrc / .txt lyrics files (zero broad storage permissions)
+    val lyricsImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            ioScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    try {
+                        val displayName = resolveDocumentDisplayName(context, uri)
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
+                            readBoundedBytes(stream, MAX_EQ_IMPORT_BYTES)
+                        }
+                        if (bytes == null) {
+                            EqReadResult.Failure("Unable to read selected lyrics file.")
+                        } else {
+                            EqReadResult.Loaded(bytes, displayName)
+                        }
+                    } catch (error: Throwable) {
+                        EqReadResult.Failure(error.message ?: "Failed to open lyrics file.")
+                    }
+                }
+                when (result) {
+                    is EqReadResult.Loaded -> lyricsViewModel.importLyricsFromBytes(result.bytes, result.displayName)
+                    is EqReadResult.Failure -> lyricsViewModel.notifyStatus(result.message)
+                }
+            }
+        }
+    }
+    val launchLyricsImport = {
+        lyricsImportLauncher.launch(arrayOf("text/*", "application/octet-stream", "*/*"))
+    }
+
+    // SAF launchers for Listening Statistics JSON & History CSV export
+    val writeStatsExportToUri: (Uri?) -> Unit = { uri ->
+        val payload = statsViewModel.consumePendingExportPayload()
+        if (uri != null && payload != null) {
+            ioScope.launch {
+                val statusMsg = withContext(Dispatchers.IO) {
+                    try {
+                        val out = context.contentResolver.openOutputStream(uri)
+                        if (out == null) {
+                            "Unable to open destination file for writing."
+                        } else {
+                            out.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                            "Listening data exported successfully."
+                        }
+                    } catch (error: Throwable) {
+                        error.message ?: "Failed to export listening data."
+                    }
+                }
+                statsViewModel.notifyStatus(statusMsg)
+            }
+        }
+    }
+    val statsExportJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+        onResult = writeStatsExportToUri,
+    )
+    val statsExportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+        onResult = writeStatsExportToUri,
+    )
+    val launchStatsExport: (StatsExportFormat) -> Unit = { format ->
+        ioScope.launch {
+            val fileName = statsViewModel.prepareExport(format)
+            when (format) {
+                StatsExportFormat.JSON -> statsExportJsonLauncher.launch(fileName)
+                StatsExportFormat.CSV -> statsExportCsvLauncher.launch(fileName)
             }
         }
     }
@@ -580,6 +704,112 @@ fun AzureusApp() {
                     onStartSleepTimerMinutes = viewModel::startSleepTimerMinutes,
                     onStartSleepTimerEndOfTrack = viewModel::startSleepTimerEndOfTrack,
                     onCancelSleepTimer = viewModel::cancelSleepTimer,
+                    onOpenLyrics = { isLyricsExpanded = true },
+                )
+            }
+
+            AnimatedVisibility(
+                visible = isLyricsExpanded && uiState.playback.currentTrack != null,
+                enter = slideInVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                    initialOffsetY = { fullHeight -> fullHeight / 8 },
+                ) + fadeIn(tween(180)),
+                exit = slideOutVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                    targetOffsetY = { fullHeight -> fullHeight / 8 },
+                ) + fadeOut(tween(140)),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                LyricsScreen(
+                    playback = uiState.playback,
+                    lyricsState = lyricsUiState,
+                    onBack = { isLyricsExpanded = false },
+                    onTogglePlayPause = {
+                        ensureNotificationPermissionIfNeeded()
+                        viewModel.togglePlayPause()
+                    },
+                    onSkipPrevious = viewModel::skipPrevious,
+                    onSkipNext = viewModel::skipNext,
+                    onSeekMs = { positionMs ->
+                        val duration = uiState.playback.effectiveDurationMs
+                        if (duration > 0L) {
+                            viewModel.seekToFraction((positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f))
+                        }
+                    },
+                    onSeekFraction = viewModel::seekToFraction,
+                    onToggleTranslations = lyricsViewModel::toggleTranslations,
+                    onSetAutoScroll = lyricsViewModel::setAutoScrollEnabled,
+                    onToggleFullscreen = lyricsViewModel::toggleFullscreen,
+                    onExitFullscreen = lyricsViewModel::exitFullscreen,
+                    onToggleArtworkBackground = lyricsViewModel::toggleArtworkBackground,
+                    onOpenOffset = lyricsViewModel::openOffsetSheet,
+                    onOpenSearch = lyricsViewModel::openSearchSheet,
+                    onOpenEditor = lyricsViewModel::openEditor,
+                    onRetry = lyricsViewModel::refreshLyrics,
+                )
+            }
+
+            AnimatedVisibility(
+                visible = lyricsUiState.isEditorOpen && uiState.playback.currentTrack != null,
+                enter = slideInVertically(
+                    animationSpec = tween(220),
+                    initialOffsetY = { fullHeight -> fullHeight / 8 },
+                ) + fadeIn(tween(180)),
+                exit = slideOutVertically(
+                    animationSpec = tween(180),
+                    targetOffsetY = { fullHeight -> fullHeight / 8 },
+                ) + fadeOut(tween(140)),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val activeDoc = lyricsUiState.activeDocument
+                LyricsEditorScreen(
+                    playback = uiState.playback,
+                    initialText = remember(lyricsUiState.isEditorOpen, activeDoc?.id) {
+                        lyricsViewModel.initialEditorText()
+                    },
+                    initialLanguage = activeDoc?.metadata?.language,
+                    initialInstrumental = activeDoc?.isInstrumental == true,
+                    hasExistingManualLyrics = activeDoc?.sourceType == LyricsSourceType.MANUAL,
+                    onBack = lyricsViewModel::closeEditor,
+                    onImportFile = launchLyricsImport,
+                    onSave = lyricsViewModel::saveManualLyrics,
+                    onDeleteManual = lyricsViewModel::deleteManualLyrics,
+                    onTogglePlayPause = {
+                        ensureNotificationPermissionIfNeeded()
+                        viewModel.togglePlayPause()
+                    },
+                )
+            }
+
+            AnimatedVisibility(
+                visible = uiState.activeSettingsSheet == SettingsDetailSheet.LISTENING_STATS,
+                enter = slideInVertically(
+                    animationSpec = tween(220),
+                    initialOffsetY = { fullHeight -> fullHeight / 10 },
+                ) + fadeIn(tween(200)),
+                exit = slideOutVertically(
+                    animationSpec = tween(180),
+                    targetOffsetY = { fullHeight -> fullHeight / 12 },
+                ) + fadeOut(tween(150)),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                ListeningStatsScreen(
+                    state = statsUiState,
+                    onBack = viewModel::closeSettingsSheet,
+                    onSelectTab = statsViewModel::selectTab,
+                    onSelectRange = statsViewModel::selectRange,
+                    onSelectRecapYear = statsViewModel::selectRecapYear,
+                    onHistorySearchChange = statsViewModel::updateHistorySearch,
+                    onSelectHistoryDateFilter = statsViewModel::selectHistoryDateFilter,
+                    onOpenThresholds = statsViewModel::openThresholdDialog,
+                    onOpenExport = statsViewModel::openExportSheet,
+                    onOpenReset = statsViewModel::openResetConfirm,
                 )
             }
 
@@ -679,6 +909,77 @@ fun AzureusApp() {
                             Text("OK", color = SapphireBlue)
                         }
                     },
+                )
+            }
+            // Lyrics Offset Sheet
+            if (lyricsUiState.isOffsetSheetOpen) {
+                val offsetSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = lyricsViewModel::closeOffsetSheet,
+                    sheetState = offsetSheetState,
+                    containerColor = SurfaceCard,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    LyricsOffsetSheetContent(
+                        offsetMs = lyricsUiState.offsetMs,
+                        onNudge = lyricsViewModel::nudgeOffsetMs,
+                        onSetOffset = lyricsViewModel::setOffsetMs,
+                        onReset = lyricsViewModel::resetOffset,
+                        onDismiss = lyricsViewModel::closeOffsetSheet,
+                    )
+                }
+            }
+
+            // Lyrics Online Search Sheet
+            if (lyricsUiState.isSearchSheetOpen) {
+                val searchSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = lyricsViewModel::closeSearchSheet,
+                    sheetState = searchSheetState,
+                    containerColor = SurfaceCard,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    LyricsSearchSheetContent(
+                        query = lyricsUiState.searchQuery,
+                        trackDurationMs = uiState.playback.effectiveDurationMs,
+                        isSearching = lyricsUiState.isSearching,
+                        results = lyricsUiState.searchResults,
+                        error = lyricsUiState.searchError,
+                        providerNames = lyricsUiState.availableProviderNames,
+                        onQueryChange = lyricsViewModel::updateSearchQuery,
+                        onSearch = { lyricsViewModel.runSearch(forceNetwork = false) },
+                        onSelectResult = lyricsViewModel::applySearchResult,
+                        onDismiss = lyricsViewModel::closeSearchSheet,
+                    )
+                }
+            }
+
+            // Listening Statistics Dialogs & Export Sheet
+            if (statsUiState.isThresholdDialogOpen) {
+                PlayThresholdDialog(
+                    config = statsUiState.config,
+                    onSave = statsViewModel::saveThresholds,
+                    onDismiss = statsViewModel::dismissThresholdDialog,
+                )
+            }
+            if (statsUiState.isExportSheetOpen) {
+                val statsExportSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = statsViewModel::dismissExportSheet,
+                    sheetState = statsExportSheetState,
+                    containerColor = SurfaceCard,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    StatsExportSheetContent(
+                        onSelectFormat = launchStatsExport,
+                        onDismiss = statsViewModel::dismissExportSheet,
+                    )
+                }
+            }
+            if (statsUiState.isResetConfirmOpen) {
+                ResetStatsConfirmDialog(
+                    onConfirm = statsViewModel::resetAllStatistics,
+                    onDismiss = statsViewModel::dismissResetConfirm,
                 )
             }
         }
